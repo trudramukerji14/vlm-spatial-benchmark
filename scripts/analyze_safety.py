@@ -19,10 +19,15 @@ from datetime import datetime
 from pathlib import Path
 
 PROMPT = (
-    "Identify any construction safety violations in this image. "
-    "Specifically, are there any workers positioned within the operation radius "
-    "or blind spots of any heavy machinery? If so, describe who is at risk, "
-    "where they are located relative to the machine, and why this is dangerous."
+    "Analyze this construction site image for safety violations.\n\n"
+    "Respond in this exact format:\n\n"
+    "MACHINERY: [describe the heavy machinery visible]\n\n"
+    "AT-RISK WORKERS:\n"
+    "- [brief description e.g. 'worker in orange jacket'] | "
+    "Position: [relative to machinery] | "
+    "Danger: [one sentence]\n\n"
+    "NOT AT RISK: [briefly list workers clearly outside the danger zone]\n\n"
+    "If no workers are at risk, state: 'No violations detected.'"
 )
 
 MEDIA_TYPE_MAP = {
@@ -56,7 +61,7 @@ def analyze_with_claude(image_path: Path, model: str) -> str:
     client = anthropic.Anthropic(api_key=api_key)
     message = client.messages.create(
         model=model,
-        max_tokens=512,
+        max_tokens=256,
         messages=[
             {
                 "role": "user",

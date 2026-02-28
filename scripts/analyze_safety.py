@@ -2,16 +2,9 @@
 Analyze construction site images for safety violations using Claude or Gemini.
 
 Usage:
-    python scripts/analyze_safety.py <image_path> [--provider claude|gemini] [--model MODEL]
-
-Examples:
-    python scripts/analyze_safety.py site.jpg
-    python scripts/analyze_safety.py site.jpg --provider gemini
-    python scripts/analyze_safety.py site.jpg --provider claude --model claude-opus-4-6
-    python scripts/analyze_safety.py site.jpg --provider gemini --model gemini-2.0-flash
+    python scripts/analyze_safety.py <image_path|folder_path> [--provider claude|gemini] [--model MODEL]
 """
 
-import argparse
 import base64
 import os
 import json
@@ -121,9 +114,6 @@ def run_batch(folder: Path, provider: str, model: str):
     else:
         results = violations #start from original data
     
-    #Look-up table
-    results_by_index = {entry["index"]: entry for entry in results}
-
     for entry in results:
         index = entry["index"]
         image_path = folder / f"rule4_sample_{index}.png"
@@ -160,12 +150,7 @@ def run_batch(folder: Path, provider: str, model: str):
 
 def main():
     parser = argparse.ArgumentParser(description="Analyze construction site safety with a VLM.")
-    parser.add_argument("image", type=Path, help="Path to image file or folder (use --batch for folder)")
-    parser.add_argument(
-        "--batch",
-        action="store_true",
-        help="Process all images in folder using rule4_violations.json",
-    )
+    parser.add_argument("image", type=Path, help="Path to image file or folder")
     parser.add_argument(
         "--provider",
         choices=["claude", "gemini"],
@@ -186,11 +171,8 @@ def main():
     print(f"Provider : {args.provider}")
     print(f"Model    : {model}\n")
 
-    if args.batch:
-        if not args.image.is_dir():
-            raise NotADirectoryError(f"Expected a folder for --batch mode: {args.image}")
+    if args.image.is_dir():
         run_batch(args.image, args.provider, model)
-
     else:
         if args.provider == "claude":
             result = analyze_with_claude(args.image, model)

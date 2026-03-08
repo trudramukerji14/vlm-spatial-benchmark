@@ -1,0 +1,81 @@
+# pipeline/combine.py
+
+import numpy as np
+from scipy.ndimage import zoom
+
+
+def resize_mask(mask, target_shape):
+    """Resize a boolean mask to match depth map shape."""
+    h_ratio = target_shape[0] / mask.shape[0]
+    w_ratio = target_shape[1] / mask.shape[1]
+    resized = zoom(mask.astype(float), (h_ratio, w_ratio), order=0)
+    return resized > 0.5
+
+
+def get_object_info(masks, boxes, scores, labels, depth, pts3d):
+    """
+    Combine SAM3 detections with MapAnything depth.
+    
+    Args:
+        masks  : [N, H, W] boolean numpy array
+        boxes  : [N, 4] XYXY pixel coordinates
+        scores : [N] confidence scores
+        labels : [N] string labels e.g. ['worker', 'worker', 'excavator']
+        depth  : [H, W] metric depth in meters
+        pts3d  : [H, W, 3] 3D point cloud in meters
+
+    Returns:
+        list of dicts, one per detection
+    """
+    depth_h, depth_w = depth.shape
+    img_h, img_w = masks.shape[1], masks.shape[2]
+
+    objects = []
+    worker_id = 0
+    machine_id = 0
+
+    for i, (mask, box, score, label) in enumerate(zip(masks, boxes, scores, labels)):
+
+        # assign stable ID
+        label = str(label)
+        if label == "worker":
+            tag = f"W{worker_id}"
+            worker_id += 1
+        else:
+            tag = f"M{machine_id}"
+            machine_id += 1
+
+        # resize mask to match depth map resolution
+        mask_resized = resize_mask(mask, (depth_h, depth_w))
+
+        # sample depth values inside the mask
+        depth_vals = depth[mask_resized]
+        if len(depth_vals) == 0:
+            continue
+        median_depth = np.median(depth_vals)
+
+        # get 3D centroid
+        pts_in_mask = pts3d[mask_resized]  # [M, 3]
+        centroid_3d = pts_in_mask.mean(axis=0).tolist()
+
+        # image region (left / center / right thirds)
+        cx = (box[0] + box[2]) / 2
+        if cx < img_w / 3:
+            region = "left"
+        elif cx < 2 * img_w / 3:
+            region = "center"
+        else:
+            region = "right"
+
+        objects.append({
+            "id":           tag,
+            "label":        label,
+            "score":        round(float(score), 2),
+            "depth_m":      round(float(median_depth), 2),
+            "centroid_3d":  [round(v, 2) for v in centroid_3d],
+            "image_region": region,
+            "box":          [int(v) for v in box],
+            "mask_idx":     i,
+        })
+
+    return objects

@@ -79,3 +79,4 @@ def get_object_info(masks, boxes, scores, labels, depth, pts3d):
         })
 
     return objects
+

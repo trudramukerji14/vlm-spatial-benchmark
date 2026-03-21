@@ -2,6 +2,8 @@ import anthropic
 import numpy as np
 from PIL import Image
 import os
+import json
+from datetime import datetime
 
 from pipeline.combine    import get_object_info
 from pipeline.blind_spot import find_blind_spots
@@ -19,8 +21,11 @@ labels_dict = {k.replace("labels_", "", 1): sam3[k] for k in sam3 if k.startswit
 depth_dict  = {k.replace("depth_",  "", 1): ma[k]   for k in ma   if k.startswith("depth_")}
 pts3d_dict  = {k.replace("pts3d_",  "", 1): ma[k]   for k in ma   if k.startswith("pts3d_")}
 
+MODEL = "claude-opus-4-6"
+results = []
+
 # ── Per-image pipeline ────────────────────────────────────────
-for image_name in masks_dict:
+for idx, image_name in enumerate(masks_dict):
     print(f"\n{'='*60}")
     print(f"Image: {image_name}")
 
@@ -52,5 +57,23 @@ for image_name in masks_dict:
     # Step 3: send to Opus
     image = Image.open(os.path.join("rule4_hard_samples", image_name))
     print("\nOpus safety assessment:")
-    result = analyze_image(image, objects)
-    print(result)
+    response = analyze_image(image, objects, model=MODEL)
+    print(response)
+
+    results.append({
+        "index": idx,
+        "image_id": os.path.splitext(image_name)[0],
+        "vlm_response": {
+            "provider": "claude",
+            "model": MODEL,
+            "response": response,
+            "timestamp": datetime.now().isoformat(),
+        },
+    })
+
+# ── Save results ──────────────────────────────────────────────
+os.makedirs("results", exist_ok=True)
+out_path = f"results/twelve_samples_{MODEL}_results.json"
+with open(out_path, "w") as f:
+    json.dump(results, f, indent=2)
+print(f"\nSaved {len(results)} results to {out_path}")

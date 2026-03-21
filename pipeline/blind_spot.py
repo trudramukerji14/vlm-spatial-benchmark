@@ -1,6 +1,5 @@
 import numpy as np
 
-
 def find_blind_spots(objects, danger_radius_m=2.0):
     """
     Given a list of objects with 3D centroids, compute the distance

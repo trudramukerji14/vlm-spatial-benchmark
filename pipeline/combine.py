@@ -80,3 +80,17 @@ def get_object_info(masks, boxes, scores, labels, depth, pts3d):
 
     return objects
 
+def get_scene_objects(masks_dict, boxes_dict, scores_dict, labels_dict, depth_dict, pts3d_dict):
+    """Combine SAM3 + MapAnything outputs across all images."""
+    all_objects = {}
+    for file_name in depth_dict.keys():
+        all_objects[file_name] = get_object_info(
+            masks_dict[file_name],
+            boxes_dict[file_name],
+            scores_dict[file_name],
+            labels_dict[file_name],
+            depth_dict[file_name],
+            pts3d_dict[file_name],
+        )
+    return all_objects
+

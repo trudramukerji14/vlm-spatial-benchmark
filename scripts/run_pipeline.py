@@ -21,6 +21,10 @@ labels_dict = {k.replace("labels_", "", 1): sam3[k] for k in sam3 if k.startswit
 depth_dict  = {k.replace("depth_",  "", 1): ma[k]   for k in ma   if k.startswith("depth_")}
 pts3d_dict  = {k.replace("pts3d_",  "", 1): ma[k]   for k in ma   if k.startswith("pts3d_")}
 
+with open("rule4_hard_samples/rule4_violations.json") as f:
+    violations = json.load(f)
+ground_truth = {e["index"]: e["reason"] for e in violations}
+
 MODEL = "claude-opus-4-6"
 results = []
 
@@ -63,6 +67,7 @@ for idx, image_name in enumerate(masks_dict):
     results.append({
         "index": idx,
         "image_id": os.path.splitext(image_name)[0],
+        "reason": ground_truth.get(idx, ""),
         "vlm_response": {
             "provider": "claude",
             "model": MODEL,

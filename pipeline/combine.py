@@ -50,13 +50,14 @@ def get_object_info(masks, boxes, scores, labels, depth, pts3d):
 
         # sample depth values inside the mask
         depth_vals = depth[mask_resized]
-        if len(depth_vals) == 0:
-            continue
-        median_depth = np.median(depth_vals)
+        valid_depth_vals = depth_vals[depth_vals > 0.1]  # filter zeros
 
-        # get 3D centroid
-        pts_in_mask = pts3d[mask_resized]  # [M, 3]
-        centroid_3d = pts_in_mask.mean(axis=0).tolist()
+        if len(valid_depth_vals) < 5:
+            continue  # not enough valid pixels
+
+        median_depth = np.median(valid_depth_vals)
+        valid_mask = mask_resized & (depth > 0.1)
+        centroid_3d = pts3d[valid_mask].mean(axis=0).tolist()
 
         # image region (left / center / right thirds)
         cx = (box[0] + box[2]) / 2

@@ -16,8 +16,9 @@ def find_blind_spots(objects, danger_radius_m=2.0):
     machines = [o for o in objects if o["label"] != "worker"]
     workers  = [o for o in objects if o["label"] == "worker"]
 
-    at_risk = []
-    safe    = []
+    #at_risk = []
+    #safe    = []
+    with_dist = []
 
     for worker in workers:
         w_pos = np.array(worker["centroid_3d"])
@@ -38,9 +39,10 @@ def find_blind_spots(objects, danger_radius_m=2.0):
             "distance_m": round(min_dist, 2),
         }
 
-        if min_dist <= danger_radius_m:
-            at_risk.append(worker_with_dist)
-        else:
-            safe.append(worker_with_dist)
+        #if min_dist <= danger_radius_m:
+            #at_risk.append(worker_with_dist)
+        #else:
+            #safe.append(worker_with_dist)
+        with_dist.append(worker_with_dist)
 
-    return {"at_risk": at_risk, "safe": safe}
+    return with_dist

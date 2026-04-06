@@ -47,16 +47,13 @@ for idx, image_name in enumerate(masks_dict):
         print(f"  {obj['id']:3s}  {obj['label']:10s}  depth={obj['depth_m']}m")
 
     # Step 2: compute distances for all workers
-    blind_spots = find_blind_spots(objects)
-    print(f"\nAt risk:  {[w['id'] for w in blind_spots['at_risk']]}")
-    print(f"Safe:     {[w['id'] for w in blind_spots['safe']]}")
 
-    # merge distances back into objects
-    all_workers = blind_spots["at_risk"] + blind_spots["safe"]
-    worker_distances = {w["id"]: w["distance_m"] for w in all_workers}
+    workers_with_dist = find_blind_spots(objects)
+    worker_distances = {w["id"]: w["distance_m"] for w in workers_with_dist}
     for obj in objects:
         if obj["id"] in worker_distances:
             obj["distance_m"] = worker_distances[obj["id"]]
+  
 
     # Step 3: send to Opus
     image = Image.open(os.path.join("rule4_hard_samples", image_name))

@@ -19,18 +19,7 @@ import numpy as np
 from datetime import datetime
 from pathlib import Path
 
-
-PROMPT = (
-    "Analyze this construction site image for safety violations.\n\n"
-    "Respond in this exact format:\n\n"
-    "MACHINERY: [describe the heavy machinery visible]\n\n"
-    "AT-RISK WORKERS:\n"
-    "- [brief description e.g. 'worker in orange jacket'] | "
-    "Position: [relative to machinery] | "
-    "Danger: [one sentence]\n\n"
-    "NOT AT RISK: [briefly list workers clearly outside the danger zone]\n\n"
-    "If no workers are at risk, state: 'No violations detected.'"
-)
+from pipeline.prompts import BASELINE_PROMPT
 
 MEDIA_TYPE_MAP = {
     ".jpg": "image/jpeg",
@@ -76,7 +65,7 @@ def analyze_with_claude(image_path: Path, model: str) -> str:
                             "data": b64_image,
                         },
                     },
-                    {"type": "text", "text": PROMPT},
+                    {"type": "text", "text": BASELINE_PROMPT},
                 ],
             }
         ],
@@ -101,7 +90,7 @@ def analyze_with_gemini(image_path: Path, model: str) -> str:
 
     response = client.models.generate_content(
         model=model,
-        contents=[image, PROMPT],
+        contents=[image, BASELINE_PROMPT],
         config=types.GenerateContentConfig(max_output_tokens=1024),
     )
     return response.text
@@ -279,9 +268,6 @@ def main():
             result = analyze_with_gemini(args.image, model)
 
         print(result)
-
-
-
 
 if __name__ == "__main__":
     main()

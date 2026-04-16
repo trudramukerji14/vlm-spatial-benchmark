@@ -11,6 +11,48 @@ def resize_mask(mask, target_shape):
     resized = zoom(mask.astype(float), (h_ratio, w_ratio), order=0)
     return resized > 0.5
 
+def filter_detections(objects, img_h, img_w, min_score=0.75, min_box_area=2500, max_height_ratio=0.6):
+    """
+    Filter out bad detections: low confidence, tiny boxes, 
+    full-frame boxes, and workers inside machinery bounding boxes.
+    """
+    machines = [o for o in objects if o["label"] != "worker"]
+    
+    filtered = []
+    for obj in objects:
+        box = obj["box"]
+        w = box[2] - box[0]
+        h = box[3] - box[1]
+        area = w * h
+        
+        # skip low confidence workers
+        if obj["label"] == "worker" and obj["score"] < min_score:
+            continue
+        
+        # skip tiny boxes
+        if obj["label"] == "worker" and area < min_box_area:
+            continue
+        
+        # skip boxes that span most of the image height
+        if obj["label"] == "worker" and h > max_height_ratio * img_h:
+            continue
+        
+        # skip workers whose box center falls inside a machinery box (likely operator)
+        if obj["label"] == "worker":
+            cx = (box[0] + box[2]) / 2
+            cy = (box[1] + box[3]) / 2
+            inside_machine = False
+            for m in machines:
+                mb = m["box"]
+                if mb[0] <= cx <= mb[2] and mb[1] <= cy <= mb[3]:
+                    inside_machine = True
+                    break
+            if inside_machine:
+                continue
+        
+        filtered.append(obj)
+    
+    return filtered
 
 def get_object_info(masks, boxes, scores, labels, depth, pts3d):
     """
@@ -78,7 +120,7 @@ def get_object_info(masks, boxes, scores, labels, depth, pts3d):
             "box":          [int(v) for v in box],
             "mask_idx":     i,
         })
-
+    objects = filter_detections(objects, img_h, img_w)
     return objects
 
 def get_scene_objects(masks_dict, boxes_dict, scores_dict, labels_dict, depth_dict, pts3d_dict):

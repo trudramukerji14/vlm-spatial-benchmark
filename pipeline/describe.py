@@ -37,25 +37,13 @@ def image_to_base64(image):
 
 
 def build_distances_str(objects):
-    """
-    Build a human-readable distance summary to inject into the prompt.
-
-    Example output:
-        W0 (worker): 5.2m from nearest machine
-        W1 (worker): 1.22m from nearest machine  ← AT RISK
-        W2 (worker): 7.1m from nearest machine
-        M0 (excavator): reference machine
-    """
     lines = []
     for obj in objects:
         if obj["label"] == "worker":
             dist = obj.get("distance_m", "unknown")
-            if dist != "unknown" and dist <= 2.0:
-                flag = "  ← AT RISK"
-            else:
-                flag = ""
+            region = obj.get("image_region", "unknown")
             lines.append(
-                f"{obj['id']} (worker): {dist}m from nearest machine{flag}"
+                f"{obj['id']} (worker, {region} side of image): {dist}m from nearest machine"
             )
         else:
             lines.append(

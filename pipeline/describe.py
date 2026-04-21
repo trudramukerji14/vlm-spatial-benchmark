@@ -44,6 +44,7 @@ def annotate_image(image, objects):
     box_annotator = sv.BoxAnnotator(
         color=sv.Color.YELLOW,
         thickness=3,
+        color_lookup=sv.ColorLookup.INDEX,
     )
     label_annotator = sv.LabelAnnotator(
         color=sv.Color.YELLOW,
@@ -51,6 +52,7 @@ def annotate_image(image, objects):
         text_scale=0.6,
         text_thickness=1,
         text_position=sv.Position.TOP_LEFT,
+        color_lookup=sv.ColorLookup.INDEX,
     )
     
     annotated = box_annotator.annotate(scene=img_array.copy(), detections=detections)

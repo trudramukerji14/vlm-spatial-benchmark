@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+*.jsonl
+*.npz
+.DS_Store
+*.egg-info/
+.vscode/
+.python-version

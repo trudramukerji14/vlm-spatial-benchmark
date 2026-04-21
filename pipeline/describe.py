@@ -1,32 +1,66 @@
 # pipeline/describe.py
 
 import os
+import numpy as np
 import anthropic
 from pipeline.prompts import GROUNDED_PROMPT_TEMPLATE
-from PIL import Image, ImageDraw
+from PIL import Image
+import supervision as sv
 import io
 import base64
 
 
-def highlight_worker(image, box, color="yellow", width=4):
+def annotate_image(image, objects):
     """
-    Draw a highlighted rectangle around a specific worker
-    in the full image, preserving spatial context.
-
+    Annotate workers and machines using Supervision's annotators.
+    
     Args:
-        image : PIL Image (original full image)
-        box   : [x1, y1, x2, y2] in pixels
-        color : outline color
-        width : outline thickness
-
+        image   : PIL Image
+        objects : list of dicts from get_object_info() with distance_m merged in
+    
     Returns:
-        PIL Image with highlighted bounding box
+        PIL Image with annotated bounding boxes and labels
     """
-    img = image.copy()
-    draw = ImageDraw.Draw(img)
-    x1, y1, x2, y2 = [int(v) for v in box]
-    draw.rectangle([x1, y1, x2, y2], outline=color, width=width)
-    return img
+    img_array = np.array(image)
+    
+    boxes = []
+    labels = []
+    
+    for obj in objects:
+        boxes.append(obj["box"])
+        if obj["label"] == "worker":
+            dist = obj.get("distance_m", "?")
+            labels.append(f"{obj['id']} ({obj['image_region']}) {dist}m")
+        else:
+            labels.append(f"{obj['id']} ({obj['label']})")
+    
+    if not boxes:
+        return image
+    
+    detections = sv.Detections(
+        xyxy=np.array(boxes, dtype=np.float32),
+    )
+    
+    box_annotator = sv.BoxAnnotator(
+        color=sv.Color.YELLOW,
+        thickness=3,
+        color_lookup=sv.ColorLookup.INDEX,
+    )
+    label_annotator = sv.LabelAnnotator(
+        color=sv.Color.YELLOW,
+        text_color=sv.Color.BLACK,
+        text_scale=0.6,
+        text_thickness=1,
+        text_position=sv.Position.TOP_LEFT,
+        color_lookup=sv.ColorLookup.INDEX,
+    )
+    
+    annotated = box_annotator.annotate(scene=img_array.copy(), detections=detections)
+    annotated = label_annotator.annotate(
+        scene=annotated, detections=detections, labels=labels
+    )
+    
+    return Image.fromarray(annotated)
 
 
 def image_to_base64(image):
@@ -37,6 +71,9 @@ def image_to_base64(image):
 
 
 def build_distances_str(objects):
+    """
+    Build a human-readable distance summary to inject into the prompt.
+    """
     lines = []
     for obj in objects:
         if obj["label"] == "worker":
@@ -55,7 +92,6 @@ def build_distances_str(objects):
 def analyze_image(image, objects, model="claude-opus-4-6"):
     """
     Send the full image with metric distances to Opus for safety analysis.
-    Highlights each worker in the image before sending.
 
     Args:
         image   : PIL Image (original full image)
@@ -65,15 +101,8 @@ def analyze_image(image, objects, model="claude-opus-4-6"):
     Returns:
         str: Opus safety assessment
     """
-    # highlight all workers in the image
-    annotated = image.copy()
-    for obj in objects:
-        if obj["label"] == "worker":
-            annotated = highlight_worker(annotated, obj["box"])
-
-    # build distances context
+    annotated = annotate_image(image, objects)
     distances_str = build_distances_str(objects)
-
     prompt = GROUNDED_PROMPT_TEMPLATE.format(distances_str=distances_str)
 
     client = anthropic.Anthropic(api_key=os.getenv("ANTHROPIC_API_KEY"))

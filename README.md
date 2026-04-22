@@ -27,6 +27,10 @@ vlm-spatial-benchmark/
 │   ├── print_results.py    # Pretty-print results JSON
 │   └── visualize_segmentation.py  # Visualize SAM3 segmentation masks
 │
+├── notebooks/              # Colab notebooks for running the vision models
+│   ├── SAM3.ipynb          # Text-prompted segmentation with SAM3
+│   └── MapAnything.ipynb   # Metric depth estimation with MapAnything
+│
 ├── data/                   # Local data (gitignored)
 │   └── twelve_samples/     # Sample scene data (depth maps, point clouds, detections)
 │
@@ -109,6 +113,21 @@ uv run python scripts/explore_data.py
 ```bash
 uv run python scripts/visualize_segmentation.py
 ```
+
+## Notebooks
+
+Two Colab notebooks cover the vision model steps of the pipeline:
+
+| Notebook | Description |
+|---|---|
+| [SAM3.ipynb](notebooks/SAM3.ipynb) | Text-prompted instance segmentation — detects workers and excavators using SAM3 |
+| [MapAnything.ipynb](notebooks/MapAnything.ipynb) | Metric depth estimation — produces per-pixel depth maps and 3D point clouds using MapAnything |
+
+Both notebooks load images directly from HuggingFace and save results to `.npz` files consumed by `pipeline/combine.py`.
+
+| SAM3 Output | MapAnything Output |
+|---|---|
+| ![SAM3 segmentation output](assets/SAM3.png) | ![MapAnything depth output](assets/MapAnything.png) |
 
 ## Dependencies
 
